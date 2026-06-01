@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDF TRANS ONLINE TICKETING</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0b1020;
+color:white;
+padding:20px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+background:#111a33;
+padding:20px;
+border-radius:15px;
+}
+
+h1{text-align:center;color:#38bdf8}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:8px;
+border-radius:8px;
+border:none;
+background:#1f2a44;
+color:white;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+background:#22c55e;
+color:white;
+cursor:pointer;
+}
+
+/* BUS */
+.bus{
+display:grid;
+grid-template-columns:repeat(5,1fr);
+gap:6px;
+margin-top:10px;
+}
+
+.seat{
+padding:10px;
+background:#334155;
+text-align:center;
+border-radius:6px;
+cursor:pointer;
+font-size:12px;
+}
+
+.seat.selected{background:#22c55e}
+
+.aisle{background:transparent}
+
+/* SLEEPER */
+.sleep{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:10px;
+margin-top:10px;
+}
+
+.bed{
+padding:25px;
+background:#475569;
+text-align:center;
+border-radius:10px;
+cursor:pointer;
+}
+
+.bed.selected{background:#22c55e}
+
+/* BOX */
+.box{
+background:#1e293b;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+}
+
+/* QR */
+.qr{
+background:white;
+color:black;
+padding:10px;
+text-align:center;
+border-radius:10px;
+margin-top:10px;
+}
+
+.qr img{width:160px}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚌 MDF TRANS ONLINE TICKETING</h1>
+
+<!-- NAMA PEMESAN -->
+<div class="box">
+<h3>👤 NAMA PEMESAN</h3>
+<input id="name" placeholder="Masukkan nama kamu">
+</div>
+
+<!-- ROUTE -->
+<div class="box">
+<h3>📍 RUTE</h3>
+
+<select id="from">
+<option>Surabaya</option>
+<option>Jakarta</option>
+<option>Bandung</option>
+<option>Yogyakarta</option>
+<option>Semarang</option>
+<option>Malang</option>
+<option>Denpasar</option>
+</select>
+
+<select id="to">
+<option>Jakarta</option>
+<option>Surabaya</option>
+<option>Bandung</option>
+<option>Yogyakarta</option>
+<option>Semarang</option>
+<option>Malang</option>
+<option>Denpasar</option>
+</select>
+</div>
+
+<!-- BUS TYPE -->
+<div class="box">
+<h3>🚌 BUS TYPE </h3>
+<select id="bus" onchange="render()">
+<option value="single">🚌 Executive Single Deck Bus (28 Seat)</option>
+<option value="double">🚌 Executive Double Deck Bus (28 Seat)</option>
+<option value="vip">⭐ VIP Sleeper Doble Deck Bus 6 Sleeper</option>
+<option value="sleep">🛏 Sleeper Single Deck Bus 12 Sleeper</option>
+</select>
+</div>
+
+<div id="layout"></div>
+
+<!-- QR -->
+<div class="qr" id="qr" style="display:none;">
+<h3>💳 QRIS MDF TRANS</h3>
+<img id="qrimg">
+<p>Scan untuk bayar</p>
+</div>
+
+<button onclick="pay()">BOOK TICKET</button>
+
+<div class="box" id="ticket"></div>
+
+</div>
+
+<script>
+
+let selected="";
+
+/* BUS ID */
+function getBusID(){
+let n=Math.floor(Math.random()*100)+1;
+return "MDF TRANS "+String(n).padStart(3,'0');
+}
+
+/* PRICE */
+function getPrice(from,to){
+
+if(from=="Surabaya" && to=="Jakarta") return 850000;
+if(from=="Surabaya" && to=="Bandung") return 550000;
+if(from=="Surabaya" && to=="Denpasar") return 695000;
+if(from=="Jakarta" && to=="Bandung") return 435000;
+if(from=="Jakarta" && to=="Yogyakarta") return 450000;
+
+return 650000;
+}
+
+/* RENDER */
+function render(){
+
+let t=document.getElementById("bus").value;
+let l=document.getElementById("layout");
+
+l.innerHTML="";
+selected="";
+
+/* EXEC */
+if(t=="single" || t=="double"){
+
+l.innerHTML=`
+<div class="box">
+<h3>🚌 EXECUTIVE ${t=="single"?"SINGLE":"DOUBLE"} DECK</h3>
+<div class="bus" id="box"></div>
+</div>
+`;
+
+let box=document.getElementById("box");
+
+for(let i=0;i<7;i++){
+let row=String.fromCharCode(65+i);
+
+box.innerHTML+=seat(row+"1");
+box.innerHTML+=seat(row+"2");
+box.innerHTML+=`<div class="aisle"></div>`;
+box.innerHTML+=seat(row+"3");
+box.innerHTML+=seat(row+"4");
+}
+}
+
+/* VIP */
+else if(t=="vip"){
+
+l.innerHTML=`
+<div class="box">
+<h3>⭐ VIP SLEEPER 6 BED</h3>
+<div class="sleep" id="box"></div>
+</div>
+`;
+
+let box=document.getElementById("box");
+
+["VIP 1","VIP 2","VIP 3","VIP 4","VIP 5","VIP 6"].forEach(v=>{
+box.innerHTML+=bed(v);
+});
+}
+
+/* SLEEPER */
+else{
+
+l.innerHTML=`
+<div class="box">
+<h3>🛏 SLEEPER 12 BED</h3>
+<div class="sleep" id="box"></div>
+</div>
+`;
+
+let box=document.getElementById("box");
+
+for(let i=1;i<=6;i++){
+box.innerHTML+=bed(i+"A");
+box.innerHTML+=bed(i+"B");
+}
+}
+
+attach();
+}
+
+/* CREATE */
+function seat(n){
+return `<div class="seat" data-id="${n}">${n}</div>`;
+}
+
+function bed(n){
+return `<div class="bed" data-id="${n}">${n}</div>`;
+}
+
+/* CLICK */
+function attach(){
+document.querySelectorAll(".seat,.bed").forEach(e=>{
+e.onclick=()=>{
+document.querySelectorAll(".seat,.bed")
+.forEach(x=>x.classList.remove("selected"));
+
+e.classList.add("selected");
+selected=e.dataset.id;
+}
+});
+}
+
+render();
+
+/* PAY */
+function pay(){
+
+let name=document.getElementById("name").value;
+if(!name){
+alert("Isi nama pemesan!");
+return;
+}
+
+if(!selected){
+alert("Pilih kursi!");
+return;
+}
+
+let from=document.getElementById("from").value;
+let to=document.getElementById("to").value;
+
+let busType=document.getElementById("bus").value;
+
+let busName="";
+if(busType=="single") busName="Executive Single Deck";
+else if(busType=="double") busName="Executive Double Deck";
+else if(busType=="vip") busName="VIP Sleeper Bus";
+else busName="Sleeper Bus";
+
+let busID=getBusID();
+let price=getPrice(from,to);
+
+/* QR */
+document.getElementById("qr").style.display="block";
+document.getElementById("qrimg").src=
+"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data="+busID+"-"+selected;
+
+/* TICKET */
+document.getElementById("ticket").innerHTML=
+"🎟 MDF TRANS BOOKED:<br>"+
+"👤 NAMA: "+name+"<br>"+
+"🚌 BUS: "+busName+"<br>"+
+"SEAT: "+selected+"<br>"+
+"TUJUAN: "+from+" → "+to+"<br>"+
+"HARGA: Rp "+price.toLocaleString()+"<br>"+
+"BUS ID: "+busID;
+
+/* PDF */
+const { jsPDF } = window.jspdf;
+const doc=new jsPDF();
+
+doc.text("MDF TRANS TICKET",10,10);
+doc.text("Nama: "+name,10,20);
+doc.text("Bus: "+busName,10,30);
+doc.text("Seat: "+selected,10,40);
+doc.text("From: "+from,10,50);
+doc.text("To: "+to,10,60);
+doc.text("Price: Rp "+price,10,70);
+doc.text("Bus ID: "+busID,10,80);
+
+doc.save("mdf_trans_bus_e-ticket.pdf");
+}
+
+</script>
+
+</body>
+</html>
